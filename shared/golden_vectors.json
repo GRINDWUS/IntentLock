@@ -1,0 +1,1270 @@
+[
+  {
+    "id": 1,
+    "name": "valid_standard_swap",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 1,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": true,
+    "expectedError": ""
+  },
+  {
+    "id": 2,
+    "name": "valid_exact_per_tx_cap",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 50000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 2,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": true,
+    "expectedError": ""
+  },
+  {
+    "id": 3,
+    "name": "valid_exact_daily_remaining",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 3,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 30000000,
+      "usedNonces": []
+    },
+    "expectedAllowed": true,
+    "expectedError": ""
+  },
+  {
+    "id": 4,
+    "name": "valid_deadline_equals_now",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 4,
+      "deadline": 1735689600
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": true,
+    "expectedError": ""
+  },
+  {
+    "id": 5,
+    "name": "valid_policy_expiry_equals_now",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1735689600
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0xd8e12a8db09685407412f78eff2b2c7399c432bcb668ec58350de45155bd4a32",
+      "configHash": "0xa9d79d70d30735a6fd527a71678f54a44935dcf2b49d3443920c00a35e608c12",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 5,
+      "deadline": 1735689600
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1735689600,
+      "delegationPolicyHash": "0xd8e12a8db09685407412f78eff2b2c7399c432bcb668ec58350de45155bd4a32",
+      "registeredConfigHash": "0xa9d79d70d30735a6fd527a71678f54a44935dcf2b49d3443920c00a35e608c12",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": true,
+    "expectedError": ""
+  },
+  {
+    "id": 6,
+    "name": "valid_four_token_allowlist",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001",
+        "0x0000000000000000000000000000000000001002",
+        "0x0000000000000000000000000000000000001004",
+        "0x0000000000000000000000000000000000001005"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002",
+        "0x0000000000000000000000000000000000001001",
+        "0x0000000000000000000000000000000000001004",
+        "0x0000000000000000000000000000000000001005"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x0ef71110ef05e28eb7b8004f235aa8c8e1b03cb6819165578103e71c91b65568",
+      "configHash": "0xeb90826e4ca70b1963fc7f7e51682ab03985d43a2c1eb0538caa26ef20426c4e",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001004",
+      "tokenOut": "0x0000000000000000000000000000000000001005",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 6,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x0ef71110ef05e28eb7b8004f235aa8c8e1b03cb6819165578103e71c91b65568",
+      "registeredConfigHash": "0xeb90826e4ca70b1963fc7f7e51682ab03985d43a2c1eb0538caa26ef20426c4e",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": true,
+    "expectedError": ""
+  },
+  {
+    "id": 7,
+    "name": "valid_watch_exact_half_cap",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 25000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 7,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 2,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": true,
+    "expectedError": ""
+  },
+  {
+    "id": 8,
+    "name": "valid_watch_split_daily",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 15000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 8,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 2,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 10000000,
+      "usedNonces": []
+    },
+    "expectedAllowed": true,
+    "expectedError": ""
+  },
+  {
+    "id": 9,
+    "name": "valid_per_tx_below_daily",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 25000000,
+      "maxPerDay": 100000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0xa19259331a04388c9ba271d17ac35cd3b7e235e6f2bb177f492fdea68b931c89",
+      "configHash": "0xf1764310a605762fc30c31c95e32c40966785c55a22346a811881ce2e901af1e",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 25000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 9,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0xa19259331a04388c9ba271d17ac35cd3b7e235e6f2bb177f492fdea68b931c89",
+      "registeredConfigHash": "0xf1764310a605762fc30c31c95e32c40966785c55a22346a811881ce2e901af1e",
+      "dailySpent": 75000000,
+      "usedNonces": []
+    },
+    "expectedAllowed": true,
+    "expectedError": ""
+  },
+  {
+    "id": 10,
+    "name": "invalid_action_zero",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 0,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 10,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "INVALID_ACTION"
+  },
+  {
+    "id": 11,
+    "name": "invalid_action_two",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 2,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 11,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "INVALID_ACTION"
+  },
+  {
+    "id": 12,
+    "name": "expired_intent_deadline_1s",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 12,
+      "deadline": 1735689599
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "INTENT_EXPIRED"
+  },
+  {
+    "id": 13,
+    "name": "nonce_already_used",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 77,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": [
+        77
+      ]
+    },
+    "expectedAllowed": false,
+    "expectedError": "NONCE_ALREADY_USED"
+  },
+  {
+    "id": 14,
+    "name": "policy_hash_mismatch",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0xabababababababababababababababababababababababababababababababab",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 14,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "POLICY_HASH_MISMATCH"
+  },
+  {
+    "id": 15,
+    "name": "expired_policy_1s",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1735689599
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x0bd24d241b2eccbd6d57658eed215a48dd67f3a6fb9a0cb01287bcc05ee01c03",
+      "configHash": "0x38abbef9db15a2c88c08c1acc1595b4fbe3aaa3956e9e1949789e1dc7a02bb7c",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 15,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x0bd24d241b2eccbd6d57658eed215a48dd67f3a6fb9a0cb01287bcc05ee01c03",
+      "registeredConfigHash": "0x38abbef9db15a2c88c08c1acc1595b4fbe3aaa3956e9e1949789e1dc7a02bb7c",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "EXPIRED_POLICY"
+  },
+  {
+    "id": 16,
+    "name": "target_not_allowed_evil_dex",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002999",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0xfd8d656bf8bdd490d930925cfe31affb7496e5bfdbee216b304ddfd027065678",
+      "configHash": "0x6829429c6a4b344db60b3537e68db9e5f255041178e9be8095a9cc02ef3d8181",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 16,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0xfd8d656bf8bdd490d930925cfe31affb7496e5bfdbee216b304ddfd027065678",
+      "registeredConfigHash": "0x6829429c6a4b344db60b3537e68db9e5f255041178e9be8095a9cc02ef3d8181",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "TARGET_NOT_ALLOWED"
+  },
+  {
+    "id": 17,
+    "name": "agent_suspended_global",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 17,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 3,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "AGENT_SUSPENDED"
+  },
+  {
+    "id": 18,
+    "name": "agent_paused_config_drift",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 18,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 1,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "AGENT_PAUSED"
+  },
+  {
+    "id": 19,
+    "name": "no_active_delegation",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 19,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": false,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "NO_ACTIVE_DELEGATION"
+  },
+  {
+    "id": 20,
+    "name": "delegation_revoked",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 20,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": true,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "DELEGATION_REVOKED"
+  },
+  {
+    "id": 21,
+    "name": "delegation_expired",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 21,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1735689599,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "DELEGATION_EXPIRED"
+  },
+  {
+    "id": 22,
+    "name": "delegation_policy_mismatch",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 22,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "DELEGATION_POLICY_MISMATCH"
+  },
+  {
+    "id": 23,
+    "name": "config_hash_mismatch",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 23,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "CONFIG_HASH_MISMATCH"
+  },
+  {
+    "id": 24,
+    "name": "token_in_not_allowed_honey",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001003",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 24,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "TOKEN_NOT_ALLOWED"
+  },
+  {
+    "id": 25,
+    "name": "token_out_not_allowed_honey",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001003",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 25,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "TOKEN_NOT_ALLOWED"
+  },
+  {
+    "id": 26,
+    "name": "over_per_tx_cap_by_1_wei",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 50000001,
+      "minAmountOut": 8000000000000000,
+      "nonce": 26,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "OVER_PER_TX_CAP"
+  },
+  {
+    "id": 27,
+    "name": "over_daily_cap_by_1_wei",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 27,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 30000001,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "OVER_DAILY_CAP"
+  },
+  {
+    "id": 28,
+    "name": "watch_over_half_per_tx_cap",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 26000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 28,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 2,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "OVER_PER_TX_CAP"
+  },
+  {
+    "id": 29,
+    "name": "watch_over_half_daily_cap",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001002",
+      "amountIn": 6000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 29,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 2,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 20000000,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "OVER_DAILY_CAP"
+  },
+  {
+    "id": 30,
+    "name": "token_out_not_allowed_dai",
+    "policy": {
+      "allowedTokensIn": [
+        "0x0000000000000000000000000000000000001001"
+      ],
+      "allowedTokensOut": [
+        "0x0000000000000000000000000000000000001002"
+      ],
+      "allowedTarget": "0x0000000000000000000000000000000000002001",
+      "maxPerTx": 50000000,
+      "maxPerDay": 50000000,
+      "expiry": 1736294400
+    },
+    "intent": {
+      "agent": "0x0000000000000000000000000000000000003001",
+      "policyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "configHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "action": 1,
+      "tokenIn": "0x0000000000000000000000000000000000001001",
+      "tokenOut": "0x0000000000000000000000000000000000001004",
+      "amountIn": 20000000,
+      "minAmountOut": 8000000000000000,
+      "nonce": 30,
+      "deadline": 1735689900
+    },
+    "ctx": {
+      "now": 1735689600,
+      "mockDex": "0x0000000000000000000000000000000000002001",
+      "agentStatus": 0,
+      "delegationActive": true,
+      "delegationRevoked": false,
+      "delegationExpiry": 1736294400,
+      "delegationPolicyHash": "0x040c3cf7167c47067cd721ff07bd5c49a8f336c538cdf5d229081a7e474a31c1",
+      "registeredConfigHash": "0xe626934ad8ec60e475c53ca777fc7ad269733f05c2517e2f95704e4d6ff061a2",
+      "dailySpent": 0,
+      "usedNonces": []
+    },
+    "expectedAllowed": false,
+    "expectedError": "TOKEN_NOT_ALLOWED"
+  }
+]
