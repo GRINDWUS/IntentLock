@@ -1,8 +1,13 @@
 # Secrets & Environment
 .env
+.env.*
+!.env.example
 backend/.env
 frontend/.env.local
 contracts/.env
+*.pem
+*.key
+secrets/
 
 # Python
 backend/.venv/
