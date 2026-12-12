@@ -8,15 +8,9 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      colors: {
-        ink: "#0b1220",
-        surface: "#111827",
-        panel: "#162033",
-        borderline: "#24324b",
-        accent: "#38bdf8",
-        safe: "#10b981",
-        warn: "#f59e0b",
-        danger: "#ef4444",
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
     },
   },

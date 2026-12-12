@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   KeyRound,
   ScanFace,
+  ShieldAlert,
   ShieldOff,
   UserCheck,
 } from "lucide-react";
@@ -12,7 +13,7 @@ import { useAccount, useReadContract, useWriteContract } from "wagmi";
 import { SoulScanModal } from "@/components/SoulScanModal";
 import { AGENT_REGISTRY_ABI } from "@/lib/abis";
 import { api, CompiledMandate, PublicConfig } from "@/lib/api";
-import { AGENT_STATUS_LABELS, shortHash } from "@/lib/wagmi";
+import { AGENT_STATUS_LABELS, REVOKED_STATUS, shortHash } from "@/lib/wagmi";
 
 export default function DelegationsPage() {
   const { address, isConnected } = useAccount();
@@ -24,6 +25,7 @@ export default function DelegationsPage() {
   const [agentDid, setAgentDid] = useState<{ did: string; didHash: `0x${string}` } | null>(null);
   const [livenessPassed, setLivenessPassed] = useState(false);
   const [vc, setVc] = useState<{ credentialId: string; credentialHash: `0x${string}` } | null>(null);
+  const [revokedNow, setRevokedNow] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -80,7 +82,7 @@ export default function DelegationsPage() {
       const res = await api.runSoulScan(userDid.did, true);
       setLivenessPassed(res.passed);
       setModalOpen(false);
-      setMsg("SoulScan liveness passed. Only boolean result stored (zero images).");
+      setMsg("Human liveness verified. Only boolean result stored — no face images saved.");
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -91,6 +93,7 @@ export default function DelegationsPage() {
   async function handleIssueAndDelegate() {
     if (!cfg || !userDid || !agentDid || !livenessPassed) return;
     setErr(null);
+    setRevokedNow(false);
     setBusy("delegate");
     try {
       let activeMandate = mandate;
@@ -127,13 +130,13 @@ export default function DelegationsPage() {
         eventType: "delegation_registered",
         severity: "success",
         title: "Delegation registered on-chain",
-        detail: "AgentRegistry.delegate bound agent DID, policyHash, configHash, and CMS credential.",
+        detail: "Bound agent DID, policyHash, configHash, and CMS credential.",
         txHash,
       });
 
       await refetchDel();
       await refetchStatus();
-      setMsg("CMS Credential issued and delegation registered on-chain!");
+      setMsg("CMS credential issued and delegation registered on-chain.");
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -158,12 +161,13 @@ export default function DelegationsPage() {
       await api.logActivity({
         eventType: "delegation_revoked",
         severity: "danger",
-        title: "Kill Switch triggered — delegation revoked",
-        detail: "Delegation revoked on-chain and CMS credential invalidated immediately.",
+        title: "Agent revoked immediately",
+        detail: "Delegation revoked on-chain and CMS credential invalidated.",
         txHash,
       });
+      setRevokedNow(true);
       await refetchDel();
-      setMsg("Revoked immediately! Any future proposal will be blocked.");
+      setMsg("Agent revoked immediately. All future proposals are locked out.");
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -171,44 +175,68 @@ export default function DelegationsPage() {
     }
   }
 
-  const statusInfo = AGENT_STATUS_LABELS[Number(statusRaw ?? 0)] ?? AGENT_STATUS_LABELS[0];
   const hasActiveDel =
     Boolean(activeDelId) && activeDelId !== `0x${"0".repeat(64)}`;
+  const statusInfo = revokedNow
+    ? REVOKED_STATUS
+    : (AGENT_STATUS_LABELS[Number(statusRaw ?? 0)] ?? AGENT_STATUS_LABELS[0]);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Identity & Delegations</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            SoulID sign-in, consent-gated SoulScan liveness check, W3C CMS credential
-            issuance, and 1-tap revocation.
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Identity &amp; Delegations
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Create SoulIDs, complete consent-gated SoulScan verification, issue a
+            CMS credential, or revoke the agent immediately.
           </p>
         </div>
-        <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${statusInfo.badgeClass}`}>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${statusInfo.badgeClass}`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${statusInfo.dotClass}`} />
           Agent: {statusInfo.label}
         </span>
       </div>
 
-      {msg && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+      {revokedNow && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.5} />
+          <div>
+            <div className="font-mono text-xs font-semibold">
+              LOCKOUT ACTIVE: DELEGATION_REVOKED
+            </div>
+            <p className="mt-0.5 text-xs">
+              Both the CMS credential and on-chain delegation are revoked. Re-issue
+              a new delegation to re-enable this agent.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {msg && !revokedNow && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
           {msg}
         </div>
       )}
       {err && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
           {err}
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="card space-y-3">
-          <div className="flex items-center gap-2 text-sky-400">
-            <UserCheck className="h-5 w-5" />
-            <h2 className="font-semibold text-white">1. SoulID Sign-In</h2>
+      <div className="panel divide-y divide-slate-200 md:grid md:grid-cols-3 md:divide-x md:divide-y-0">
+        <div className="space-y-3 p-5">
+          <div className="flex items-center gap-2">
+            <UserCheck className="h-5 w-5 text-slate-700" strokeWidth={1.5} />
+            <h2 className="text-sm font-semibold text-slate-900">
+              1. SoulID Sign-In
+            </h2>
           </div>
-          <p className="text-xs text-slate-400">
-            Creates decentralized IDs for both your human wallet and your AI agent.
+          <p className="text-xs leading-relaxed text-slate-500">
+            Creates decentralized IDs for both your human wallet and the AI agent.
           </p>
           <button
             onClick={handleSoulId}
@@ -218,75 +246,91 @@ export default function DelegationsPage() {
             {userDid ? "SoulIDs Ready" : busy === "did" ? "Creating..." : "Create SoulIDs"}
           </button>
           {userDid && (
-            <div className="space-y-1 rounded-lg bg-ink/50 p-2.5 text-[11px] text-slate-300">
-              <div>User: {userDid.did}</div>
-              <div>Agent: {agentDid?.did}</div>
+            <div className="space-y-1 rounded-lg border border-slate-200 bg-[#F8FAFC] p-2.5 font-mono text-[11px] text-slate-600">
+              <div className="truncate">User: {userDid.did}</div>
+              <div className="truncate">Agent: {agentDid?.did}</div>
             </div>
           )}
         </div>
 
-        <div className="card space-y-3">
-          <div className="flex items-center gap-2 text-amber-400">
-            <ScanFace className="h-5 w-5" />
-            <h2 className="font-semibold text-white">2. SoulScan Liveness</h2>
+        <div className="space-y-3 p-5">
+          <div className="flex items-center gap-2">
+            <ScanFace className="h-5 w-5 text-slate-700" strokeWidth={1.5} />
+            <h2 className="text-sm font-semibold text-slate-900">
+              2. SoulScan Liveness
+            </h2>
           </div>
-          <p className="text-xs text-slate-400">
-            Consent-gated human check. Zero face images stored — boolean result only.
+          <p className="text-xs leading-relaxed text-slate-500">
+            No face images are stored — boolean pass/fail result only.
           </p>
           <button
             onClick={() => setModalOpen(true)}
             disabled={!userDid}
             className="btn-secondary w-full"
           >
-            {livenessPassed ? "Liveness Verified" : "Open Consent Check"}
+            {livenessPassed ? "Human Verified" : "Verify Live Human (SoulScan)"}
           </button>
           {livenessPassed && (
-            <div className="rounded-lg bg-emerald-500/10 p-2 text-xs text-emerald-300">
-              Verified (biometricStored: false)
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 font-mono text-[11px] text-emerald-700">
+              PASS · biometricStored: false
             </div>
           )}
         </div>
 
-        <div className="card space-y-3">
-          <div className="flex items-center gap-2 text-emerald-400">
-            <BadgeCheck className="h-5 w-5" />
-            <h2 className="font-semibold text-white">3. Issue VC & Delegate</h2>
+        <div className="space-y-3 p-5">
+          <div className="flex items-center gap-2">
+            <BadgeCheck className="h-5 w-5 text-slate-700" strokeWidth={1.5} />
+            <h2 className="text-sm font-semibold text-slate-900">
+              3. Issue VC &amp; Delegate
+            </h2>
           </div>
-          <p className="text-xs text-slate-400">
-            Issues a W3C CMS credential with policyHash + configHash and registers it on-chain.
+          <p className="text-xs leading-relaxed text-slate-500">
+            Issues a W3C CMS credential bound to{" "}
+            <span className="font-mono text-slate-700">policyHash</span> and{" "}
+            <span className="font-mono text-slate-700">configHash</span>.
           </p>
           <button
             onClick={handleIssueAndDelegate}
             disabled={!livenessPassed || busy === "delegate"}
             className="btn-primary w-full"
           >
-            <KeyRound className="h-4 w-4" />
+            <KeyRound className="h-4 w-4" strokeWidth={1.5} />
             {busy === "delegate" ? "Delegating..." : "Issue & Register On-Chain"}
           </button>
           {vc && (
-            <div className="rounded-lg bg-ink/50 p-2 text-[11px] text-slate-300">
+            <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 font-mono text-[11px] text-slate-600">
               VC: {shortHash(vc.credentialHash)}
             </div>
           )}
         </div>
       </div>
 
-      <div className="card flex flex-wrap items-center justify-between gap-4 border-rose-500/30">
+      <div className="panel flex flex-wrap items-center justify-between gap-4 border-rose-200 p-5">
         <div>
-          <h3 className="font-semibold text-white">Emergency Kill Switch</h3>
-          <p className="text-xs text-slate-400">
-            {hasActiveDel
-              ? `Active delegation ${shortHash(activeDelId as string)} can be revoked immediately.`
-              : "No active on-chain delegation for this wallet."}
+          <h3 className="text-sm font-semibold text-slate-900">
+            Emergency Kill Switch
+          </h3>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {hasActiveDel ? (
+              <>
+                Active delegation{" "}
+                <span className="font-mono text-slate-700">
+                  {shortHash(activeDelId as string)}
+                </span>{" "}
+                can be revoked immediately.
+              </>
+            ) : (
+              "No active on-chain delegation for this wallet."
+            )}
           </p>
         </div>
         <button
           onClick={handleRevoke}
           disabled={!hasActiveDel || busy === "revoke"}
-          className="btn-danger"
+          className="btn-danger-solid"
         >
-          <ShieldOff className="h-4 w-4" />
-          {busy === "revoke" ? "Revoking..." : "Revoke Delegation"}
+          <ShieldOff className="h-4 w-4" strokeWidth={1.5} />
+          {busy === "revoke" ? "Revoking..." : "Revoke Agent Immediately"}
         </button>
       </div>
 

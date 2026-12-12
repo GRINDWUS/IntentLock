@@ -14,7 +14,7 @@ import {
 import { useReadContract } from "wagmi";
 import { AGENT_REGISTRY_ABI, INTENT_WALLET_ABI } from "@/lib/abis";
 import { api, PublicConfig } from "@/lib/api";
-import { AGENT_STATUS_LABELS } from "@/lib/wagmi";
+import { AGENT_STATUS_LABELS, shortHash } from "@/lib/wagmi";
 
 export default function HomePage() {
   const [cfg, setCfg] = useState<PublicConfig | null>(null);
@@ -53,143 +53,170 @@ export default function HomePage() {
   const statusNum = Number(statusRaw ?? 0);
   const statusInfo = AGENT_STATUS_LABELS[statusNum] ?? AGENT_STATUS_LABELS[0];
   const spentTodayUsdc = spentTodayRaw ? Number(spentTodayRaw) / 1e6 : 0;
+  const effectiveCap = statusNum === 2 ? 25 : 50;
+  const capPct = Math.min(100, (spentTodayUsdc / effectiveCap) * 100);
+  const strikes = Math.min(Number(violationsRaw ?? 0), 3);
 
   return (
-    <div className="space-y-8">
-      <section className="card border-sky-500/30 bg-gradient-to-br from-panel via-panel to-sky-950/40">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div className="max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Zero-Trust AI Wallet Firewall · Testnet Prototype
+    <div className="space-y-6">
+      {/* Main Hero & Live Status Strip */}
+      <section className="panel grid gap-6 p-6 lg:grid-cols-3 lg:items-center">
+        <div className="space-y-3 lg:col-span-2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
+            <ShieldCheck className="h-4 w-4 text-slate-700" strokeWidth={1.5} />
+            On-Chain Intent Firewall · Testnet Prototype
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+            Your AI can propose swaps. It can never break your rules.
+          </h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-slate-500 sm:text-base">
+            IntentLock pairs Soulverse identity (SoulID, consent-gated SoulScan,
+            and CMS credentials) with a Solidity firewall on Base Sepolia. Every
+            fund movement requires your explicit approval, obeys daily caps, and
+            pauses or suspends misbehaving agents on-chain.
+          </p>
+          <div className="flex flex-wrap gap-3 pt-1">
+            <Link href="/demo" className="btn-primary">
+              <Play className="h-4 w-4" strokeWidth={1.5} />
+              Launch 90s Demo
+            </Link>
+            <Link href="/mandate" className="btn-secondary">
+              Create Spending Rule
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            </Link>
+          </div>
+        </div>
+
+        <div className="space-y-4 rounded-lg border border-slate-200 bg-[#F8FAFC] p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">Agent Status</span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusInfo.badgeClass}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${statusInfo.dotClass}`} />
+              {statusInfo.label}
+            </span>
+          </div>
+          <p className="text-xs text-slate-500">{statusInfo.summary}</p>
+
+          <div className="space-y-1.5 border-t border-slate-200 pt-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-slate-500">Daily Cap Used</span>
+              <span className="font-mono font-medium tabular-nums text-slate-900">
+                {spentTodayUsdc.toFixed(2)} / {effectiveCap.toFixed(2)} mUSDC
+              </span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Your AI can propose trades.{" "}
-              <span className="text-sky-400">It can never break your rules.</span>
-            </h1>
-            <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
-              IntentLock pairs Soulverse identity (SoulID, consent-gated SoulScan,
-              and CMS credentials) with an on-chain Solidity firewall. Every swap
-              requires your EIP-712 signature, stays inside your daily cap, and
-              automatically pauses or suspends misbehaving agents.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link href="/demo" className="btn-primary">
-                <Play className="h-4 w-4" />
-                Launch 90-Second Demo
-              </Link>
-              <Link href="/mandate" className="btn-secondary">
-                Create Spending Rule
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+              <div
+                className={`h-full transition-all ${
+                  statusNum === 2 ? "bg-amber-500" : statusNum === 3 ? "bg-rose-600" : "bg-emerald-500"
+                }`}
+                style={{ width: `${capPct}%` }}
+              />
             </div>
           </div>
 
-          <div className="grid min-w-[260px] gap-3 rounded-2xl border border-borderline bg-ink/70 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Agent Status</span>
-              <span
-                className={`rounded-full border px-2.5 py-0.5 font-semibold ${statusInfo.badgeClass}`}
-              >
-                {statusInfo.label}
-              </span>
-            </div>
-            <p className="text-xs text-slate-400">{statusInfo.summary}</p>
-            <div className="grid grid-cols-2 gap-3 border-t border-borderline pt-3">
-              <div>
-                <div className="text-[11px] text-slate-400">Spent Today</div>
-                <div className="text-lg font-semibold text-white">
-                  {spentTodayUsdc.toFixed(2)}{" "}
-                  <span className="text-xs font-normal text-slate-400">mUSDC</span>
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] text-slate-400">On-Chain Strikes</div>
-                <div className="text-lg font-semibold text-white">
-                  {Number(violationsRaw ?? 0)}{" "}
-                  <span className="text-xs font-normal text-slate-400">/ 3</span>
-                </div>
+          <div className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-3">
+            <div>
+              <div className="text-xs text-slate-500">Strikes</div>
+              <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-slate-900">
+                {strikes} / 3
               </div>
             </div>
-            {err && (
-              <p className="rounded-lg bg-rose-500/10 p-2 text-xs text-rose-300">
-                Backend offline: {err}
-              </p>
-            )}
+            <div>
+              <div className="text-xs text-slate-500">Agent Address</div>
+              <div className="mt-0.5 font-mono text-xs font-medium text-slate-700">
+                {cfg ? shortHash(cfg.agentAddress) : "—"}
+              </div>
+            </div>
           </div>
+
+          {err && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
+              Backend offline: {err}
+            </div>
+          )}
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Link href="/mandate" className="card group transition hover:border-sky-500/50">
-          <FileText className="mb-3 h-6 w-6 text-sky-400" />
-          <h2 className="font-semibold text-white group-hover:text-sky-300">
+      {/* Navigation Directory (Clean Hairline Divided Row) */}
+      <section className="panel divide-y divide-slate-200 md:grid md:grid-cols-4 md:divide-x md:divide-y-0">
+        <Link href="/mandate" className="group block p-5 transition-colors hover:bg-slate-50">
+          <FileText className="mb-2.5 h-5 w-5 text-slate-700" strokeWidth={1.5} />
+          <h2 className="text-sm font-semibold tracking-tight text-slate-900">
             Mandate Rules
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
-            Write a plain-English limit and compile it into strict, hash-verified
-            policy rules.
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            Write a plain-English spending limit and compile it into strict,
+            hash-bound rules.
           </p>
         </Link>
 
-        <Link href="/delegations" className="card group transition hover:border-sky-500/50">
-          <KeyRound className="mb-3 h-6 w-6 text-emerald-400" />
-          <h2 className="font-semibold text-white group-hover:text-sky-300">
+        <Link href="/delegations" className="group block p-5 transition-colors hover:bg-slate-50">
+          <KeyRound className="mb-2.5 h-5 w-5 text-slate-700" strokeWidth={1.5} />
+          <h2 className="text-sm font-semibold tracking-tight text-slate-900">
             Delegations
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
-            Verify with SoulID + consent-gated SoulScan, issue a CMS credential,
-            or revoke in one tap.
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            Verify with SoulID + SoulScan, issue a CMS credential, or revoke
+            immediately.
           </p>
         </Link>
 
-        <Link href="/approvals" className="card group transition hover:border-sky-500/50">
-          <CheckCircle2 className="mb-3 h-6 w-6 text-amber-400" />
-          <h2 className="font-semibold text-white group-hover:text-sky-300">
+        <Link href="/approvals" className="group block p-5 transition-colors hover:bg-slate-50">
+          <CheckCircle2 className="mb-2.5 h-5 w-5 text-slate-700" strokeWidth={1.5} />
+          <h2 className="text-sm font-semibold tracking-tight text-slate-900">
             Approvals
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
-            Review readable EIP-712 swap cards and sign with your wallet. No raw
-            hex required.
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            Review plain-English swap requests and approve or decline with your
+            wallet.
           </p>
         </Link>
 
-        <Link href="/activity" className="card group transition hover:border-sky-500/50">
-          <Activity className="mb-3 h-6 w-6 text-purple-400" />
-          <h2 className="font-semibold text-white group-hover:text-sky-300">
-            Audit Log
+        <Link href="/activity" className="group block p-5 transition-colors hover:bg-slate-50">
+          <Activity className="mb-2.5 h-5 w-5 text-slate-700" strokeWidth={1.5} />
+          <h2 className="text-sm font-semibold tracking-tight text-slate-900">
+            Activity Log
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
-            Track every approved swap, blocked prompt injection, Watch strike, and
-            explorer link.
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            Inspect every allowed swap, blocked injection, strike, and tx hash.
           </p>
         </Link>
       </section>
 
-      <section className="card">
-        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
-          Active Security Guarantees
+      {/* Security Guarantees */}
+      <section className="panel p-5">
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Security Guarantees Enforced On-Chain
         </h3>
-        <div className="grid gap-3 text-sm text-slate-300 md:grid-cols-3">
-          <div className="rounded-xl border border-borderline bg-ink/50 p-3.5">
-            <div className="font-medium text-white">Human-in-the-Loop</div>
-            <p className="mt-1 text-xs text-slate-400">
-              AI planners never hold private keys or approve token transfers. Every
-              swap requires your wallet signature.
+        <div className="grid gap-4 md:grid-cols-3">
+          <div>
+            <div className="text-sm font-semibold text-slate-900">
+              Zero-Trust AI Planner
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              The LLM never holds private keys or approves token transfers. Every
+              execution requires human wallet approval.
             </p>
           </div>
-          <div className="rounded-xl border border-borderline bg-ink/50 p-3.5">
-            <div className="font-medium text-white">Config Drift Protection</div>
-            <p className="mt-1 text-xs text-slate-400">
-              Silent vendor prompt or model changes alter configHash and pause the
-              agent until you re-delegate.
+          <div>
+            <div className="text-sm font-semibold text-slate-900">
+              Silent Prompt Drift Lock
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              Any vendor prompt or model change alters{" "}
+              <span className="font-mono text-slate-700">configHash</span> and
+              pauses the agent until re-delegated.
             </p>
           </div>
-          <div className="rounded-xl border border-borderline bg-ink/50 p-3.5">
-            <div className="font-medium text-white">Graduated On-Chain Enforcement</div>
-            <p className="mt-1 text-xs text-slate-400">
-              Strike 1 halves caps (Watch). Strike 3 globally suspends the agent
-              across every IntentLock wallet.
+          <div>
+            <div className="text-sm font-semibold text-slate-900">
+              3-Strike Graduated Enforcement
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              Strike 1 halves daily caps (Watch). Strike 3 suspends the agent
+              globally across all IntentLock wallets.
             </p>
           </div>
         </div>

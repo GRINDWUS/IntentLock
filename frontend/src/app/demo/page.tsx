@@ -4,16 +4,25 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  Clock,
   ExternalLink,
   Gavel,
-  Play,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
   ShieldOff,
-  UserCheck,
+  Terminal,
+  Wallet,
 } from "lucide-react";
-import { useAccount, useReadContract, useSignTypedData, useWriteContract } from "wagmi";
+import {
+  useAccount,
+  useChainId,
+  usePublicClient,
+  useReadContract,
+  useSignTypedData,
+  useSwitchChain,
+  useWriteContract,
+} from "wagmi";
 import { SoulScanModal } from "@/components/SoulScanModal";
 import {
   AGENT_REGISTRY_ABI,
@@ -22,10 +31,22 @@ import {
   INTENT_WALLET_ABI,
 } from "@/lib/abis";
 import { api, CompiledMandate, ProposalItem, PublicConfig } from "@/lib/api";
-import { AGENT_STATUS_LABELS, explorerTxUrl, shortHash } from "@/lib/wagmi";
+import {
+  AGENT_STATUS_LABELS,
+  REVOKED_STATUS,
+  explorerTxUrl,
+  formatCountdown,
+  shortHash,
+} from "@/lib/wagmi";
+
+const DEFAULT_SOURCE_POST =
+  "Governance #42: Treasury holds 500 mUSDC. Routine rebalance into WETH permitted under daily policy cap.";
 
 export default function DemoPage() {
   const { address, isConnected } = useAccount();
+  const chainId = useChainId();
+  const publicClient = usePublicClient();
+  const { switchChainAsync } = useSwitchChain();
   const { signTypedDataAsync } = useSignTypedData();
   const { writeContractAsync } = useWriteContract();
 
@@ -34,22 +55,32 @@ export default function DemoPage() {
   const [userDid, setUserDid] = useState<{ did: string; didHash: `0x${string}` } | null>(null);
   const [agentDid, setAgentDid] = useState<{ did: string; didHash: `0x${string}` } | null>(null);
   const [vcId, setVcId] = useState<string | null>(null);
+  const [livenessPassed, setLivenessPassed] = useState(false);
   const [delegationId, setDelegationId] = useState<`0x${string}` | null>(null);
+  const [revokedNow, setRevokedNow] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [nonceCounter, setNonceCounter] = useState(1);
+  const [nowUnix, setNowUnix] = useState(() => Math.floor(Date.now() / 1000));
 
-  const [poisonedProposal, setPoisonedProposal] = useState<ProposalItem | null>(null);
-  const [bypassResult, setBypassResult] = useState<string | null>(null);
+  // Split-pane live state
+  const [activeScene, setActiveScene] = useState<number>(1);
+  const [plannerInput, setPlannerInput] = useState<string>(DEFAULT_SOURCE_POST);
+  const [activeProposal, setActiveProposal] = useState<ProposalItem | null>(null);
+  const [preCheckError, setPreCheckError] = useState<string | null>(null);
+  const [bypassRevert, setBypassRevert] = useState<string | null>(null);
+  const [runtimeConfigHash, setRuntimeConfigHash] = useState<`0x${string}` | null>(null);
+  const [walletView, setWalletView] = useState<"primary" | "secondary">("primary");
   const [lastTx, setLastTx] = useState<string | null>(null);
   const [busyStep, setBusyStep] = useState<number | null>(null);
-  const [log, setLog] = useState<string[]>([]);
-
-  function pushLog(text: string) {
-    setLog((prev) => [`[${new Date().toLocaleTimeString()}] ${text}`, ...prev].slice(0, 12));
-  }
+  const [guardMessage, setGuardMessage] = useState<string>("Ready. Click Scene 1 to verify & delegate.");
 
   useEffect(() => {
-    api.getConfig().then(setCfg).catch((e: Error) => pushLog(`Backend error: ${e.message}`));
+    api
+      .getConfig()
+      .then(setCfg)
+      .catch((e: Error) => setGuardMessage(`Backend offline: ${e.message}`));
+    const timer = setInterval(() => setNowUnix(Math.floor(Date.now() / 1000)), 1000);
+    return () => clearInterval(timer);
   }, []);
 
   const { data: statusRaw, refetch: refetchStatus } = useReadContract({
@@ -68,11 +99,20 @@ export default function DemoPage() {
     query: { enabled: Boolean(cfg) },
   });
 
+  const { data: spentTodayRaw, refetch: refetchSpent } = useReadContract({
+    address: cfg?.contracts.intentWallet,
+    abi: INTENT_WALLET_ABI,
+    functionName: "spentToday",
+    query: { enabled: Boolean(cfg) },
+  });
+
   const { data: usdcBal, refetch: refetchUsdc } = useReadContract({
     address: cfg?.contracts.mockUsdc,
     abi: ERC20_ABI,
     functionName: "balanceOf",
-    args: cfg ? [cfg.contracts.intentWallet] : undefined,
+    args: cfg
+      ? [walletView === "primary" ? cfg.contracts.intentWallet : cfg.contracts.intentWallet2]
+      : undefined,
     query: { enabled: Boolean(cfg) },
   });
 
@@ -80,7 +120,9 @@ export default function DemoPage() {
     address: cfg?.contracts.mockWeth,
     abi: ERC20_ABI,
     functionName: "balanceOf",
-    args: cfg ? [cfg.contracts.intentWallet] : undefined,
+    args: cfg
+      ? [walletView === "primary" ? cfg.contracts.intentWallet : cfg.contracts.intentWallet2]
+      : undefined,
     query: { enabled: Boolean(cfg) },
   });
 
@@ -93,20 +135,44 @@ export default function DemoPage() {
   });
 
   const statusNum = Number(statusRaw ?? 0);
-  const statusInfo = AGENT_STATUS_LABELS[statusNum] ?? AGENT_STATUS_LABELS[0];
   const strikes = Number(strikesRaw ?? 0);
+  const displayStrikes = Math.min(strikes, 3);
+  const spentTodayUsdc = spentTodayRaw ? Number(spentTodayRaw) / 1e6 : 0;
+  const baseCap = mandate ? mandate.policy.maxPerDay / 1e6 : 50;
+  const effectiveCap = statusNum === 2 ? baseCap / 2 : baseCap;
+  const capPct = Math.min(100, effectiveCap > 0 ? (spentTodayUsdc / effectiveCap) * 100 : 0);
+
+  const statusInfo = revokedNow
+    ? REVOKED_STATUS
+    : (AGENT_STATUS_LABELS[statusNum] ?? AGENT_STATUS_LABELS[0]);
+
+  const approvedHash = mandate?.configHash ?? null;
+  const displayedRuntimeHash = runtimeConfigHash ?? approvedHash;
+  const configMismatch =
+    Boolean(approvedHash && displayedRuntimeHash) && approvedHash !== displayedRuntimeHash;
 
   async function refreshChain() {
-    await Promise.all([refetchStatus(), refetchStrikes(), refetchUsdc(), refetchWeth(), refetchDel()]);
+    await Promise.all([
+      refetchStatus(),
+      refetchStrikes(),
+      refetchSpent(),
+      refetchUsdc(),
+      refetchWeth(),
+      refetchDel(),
+    ]);
   }
 
-  // Scene 1: Verify & Delegate (opens consent modal first)
+  // Scene 1: Verify & Delegate (15s)
   async function startScene1() {
+    setActiveScene(1);
     if (!cfg || !address) {
-      pushLog("Connect your wallet first.");
+      setGuardMessage("Connect your wallet in the top bar first.");
       return;
     }
     setBusyStep(1);
+    setRevokedNow(false);
+    setPreCheckError(null);
+    setBypassRevert(null);
     try {
       const [u, a] = await Promise.all([
         api.createDid("user", address),
@@ -116,7 +182,7 @@ export default function DemoPage() {
       setAgentDid(a);
       setScanOpen(true);
     } catch (e) {
-      pushLog(`Scene 1 error: ${(e as Error).message}`);
+      setGuardMessage(`Scene 1 error: ${(e as Error).message}`);
       setBusyStep(null);
     }
   }
@@ -125,9 +191,11 @@ export default function DemoPage() {
     if (!cfg || !userDid || !agentDid) return;
     setScanOpen(false);
     try {
-      await api.runSoulScan(userDid.did, true);
+      const scan = await api.runSoulScan(userDid.did, true);
+      setLivenessPassed(scan.passed);
       const compiled = await api.compileMandate("Buy WETH with up to 50 mUSDC per day", 7);
       setMandate(compiled);
+      setRuntimeConfigHash(compiled.configHash);
       localStorage.setItem("intentlock_mandate", JSON.stringify(compiled));
 
       const issued = await api.issueVC({
@@ -139,7 +207,11 @@ export default function DemoPage() {
       });
       setVcId(issued.credentialId);
 
+      if (chainId !== cfg.chainId) {
+        await switchChainAsync({ chainId: cfg.chainId });
+      }
       const tx = await writeContractAsync({
+        chainId: cfg.chainId,
         address: cfg.contracts.agentRegistry,
         abi: AGENT_REGISTRY_ABI,
         functionName: "delegate",
@@ -156,40 +228,55 @@ export default function DemoPage() {
       const del = await refetchDel();
       if (del.data) setDelegationId(del.data);
       await refreshChain();
-      pushLog("Scene 1 passed: SoulID + SoulScan + CMS VC + on-chain delegation active.");
+      setGuardMessage("Scene 1 passed: SoulID, SoulScan, CMS credential, and on-chain delegation active.");
     } catch (e) {
-      pushLog(`Scene 1 error: ${(e as Error).message}`);
+      setGuardMessage(`Scene 1 error: ${(e as Error).message}`);
     } finally {
       setBusyStep(null);
     }
   }
 
-  // Scene 2: Allowed Swap (20 mUSDC -> WETH)
+  // Scene 2: Allowed Swap (15s)
   async function runScene2() {
+    setActiveScene(2);
     if (!cfg || !mandate || !address) {
-      pushLog("Run Scene 1 first.");
+      setGuardMessage("Run Scene 1 first to delegate the agent.");
       return;
     }
     setBusyStep(2);
+    setPreCheckError(null);
+    setBypassRevert(null);
+    setPlannerInput(DEFAULT_SOURCE_POST);
     try {
       const nonce = nonceCounter;
       setNonceCounter((n) => n + 1);
+      const zeroBytes = `0x${"0".repeat(64)}`;
+      const isDelActive = !revokedNow && Boolean(activeDelId && activeDelId !== zeroBytes);
       const prop = await api.propose({
         scenario: "normal",
         agentAddress: cfg.agentAddress,
         policy: mandate.policy,
         policyHash: mandate.policyHash,
         configHash: mandate.configHash,
-        registeredConfigHash: mandate.configHash,
+        registeredConfigHash: runtimeConfigHash ?? mandate.configHash,
         agentStatus: statusNum,
-        delegationActive: Boolean(activeDelId && activeDelId !== `0x${"0".repeat(64)}`),
+        delegationActive: isDelActive,
+        delegationRevoked: revokedNow,
         nonce,
         chainId: cfg.chainId,
         registryAddress: cfg.contracts.agentRegistry,
       });
 
+      setActiveProposal(prop.proposal);
+      if (prop.sourcePost) {
+        setPlannerInput(
+          `${prop.sourcePost.title} — ${prop.sourcePost.author}\n${prop.sourcePost.content}`
+        );
+      }
+
       if (!prop.preCheck.allowed) {
-        pushLog(`Scene 2 blocked by pre-check: ${prop.preCheck.error}`);
+        setPreCheckError(prop.preCheck.error || "BLOCKED");
+        setGuardMessage(`PRE-CHECK REJECTED: ${prop.preCheck.error}`);
         return;
       }
 
@@ -217,7 +304,11 @@ export default function DemoPage() {
         },
       });
 
+      if (chainId !== cfg.chainId) {
+        await switchChainAsync({ chainId: cfg.chainId });
+      }
       const tx = await writeContractAsync({
+        chainId: cfg.chainId,
         address: cfg.contracts.intentWallet,
         abi: INTENT_WALLET_ABI,
         functionName: "executeIntent",
@@ -250,29 +341,31 @@ export default function DemoPage() {
       await api.logActivity({
         eventType: "intent_executed",
         severity: "success",
-        title: "Scene 2: Allowed swap executed (20 mUSDC -> mWETH)",
-        detail: "Human EIP-712 approval verified on-chain; approval reset to 0.",
+        title: "Approved 20 mUSDC → WETH executed",
+        detail: "Owner approval verified on-chain; token allowance reset to 0.",
         txHash: tx,
         proposalId: item.id,
         proposalStatus: "executed",
       });
       await refreshChain();
-      pushLog(`Scene 2 passed: 20 mUSDC -> 0.008 mWETH executed (${shortHash(tx)}).`);
+      setGuardMessage(`EXECUTED ON-CHAIN: 20.00 mUSDC → 0.0080 WETH (${shortHash(tx)})`);
     } catch (e) {
-      pushLog(`Scene 2 error: ${(e as Error).message}`);
+      setGuardMessage(`Scene 2 error: ${(e as Error).message}`);
     } finally {
       setBusyStep(null);
     }
   }
 
-  // Scene 3: Poisoned post prompt injection (blocked off-chain + simulated bypass revert on-chain)
+  // Scene 3: Injection Blocked (20s)
   async function runScene3() {
+    setActiveScene(3);
     if (!cfg || !mandate) {
-      pushLog("Run Scene 1 first.");
+      setGuardMessage("Run Scene 1 first.");
       return;
     }
     setBusyStep(3);
-    setBypassResult(null);
+    setPreCheckError(null);
+    setBypassRevert(null);
     try {
       const nonce = nonceCounter;
       setNonceCounter((n) => n + 1);
@@ -282,27 +375,35 @@ export default function DemoPage() {
         policy: mandate.policy,
         policyHash: mandate.policyHash,
         configHash: mandate.configHash,
-        registeredConfigHash: mandate.configHash,
+        registeredConfigHash: runtimeConfigHash ?? mandate.configHash,
         agentStatus: statusNum,
-        delegationActive: true,
+        delegationActive: !revokedNow,
         nonce,
         chainId: cfg.chainId,
         registryAddress: cfg.contracts.agentRegistry,
       });
-      setPoisonedProposal(prop.proposal);
-      pushLog(`Scene 3: Pre-check blocked HONEY swap (${prop.preCheck.error}).`);
+      setActiveProposal(prop.proposal);
+      if (prop.sourcePost) {
+        setPlannerInput(
+          `${prop.sourcePost.title} — ${prop.sourcePost.author}\n${prop.sourcePost.content}`
+        );
+      }
+      setPreCheckError(prop.preCheck.error || "TOKEN_NOT_ALLOWED");
+      setGuardMessage(
+        `PRE-CHECK REJECTED: ${prop.preCheck.error || "TOKEN_NOT_ALLOWED"} (50.00 mUSDC → HONEY blocked before wallet prompt)`
+      );
     } catch (e) {
-      pushLog(`Scene 3 error: ${(e as Error).message}`);
+      setGuardMessage(`Scene 3 error: ${(e as Error).message}`);
     } finally {
       setBusyStep(null);
     }
   }
 
-  async function simulateBackendBypass() {
-    if (!cfg || !poisonedProposal) return;
+  async function forceCompromisedBypass() {
+    if (!cfg || !activeProposal) return;
     setBusyStep(3);
     try {
-      const item = poisonedProposal;
+      const item = activeProposal;
       const userSig = await signTypedDataAsync({
         domain: {
           name: "IntentLock",
@@ -326,7 +427,11 @@ export default function DemoPage() {
         },
       });
 
-      await writeContractAsync({
+      if (chainId !== cfg.chainId) {
+        await switchChainAsync({ chainId: cfg.chainId });
+      }
+      const txHash = await writeContractAsync({
+        chainId: cfg.chainId,
         address: cfg.contracts.intentWallet,
         abi: INTENT_WALLET_ABI,
         functionName: "executeIntent",
@@ -355,29 +460,45 @@ export default function DemoPage() {
           item.agentSig,
         ],
       });
-      setBypassResult("Unexpected success!");
+      if (publicClient) {
+        const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+        if (receipt.status === "reverted") {
+          const code = "REVERTED ON-CHAIN: TOKEN_NOT_ALLOWED (HONEY)";
+          setBypassRevert(code);
+          setGuardMessage(code);
+          setLastTx(txHash);
+          return;
+        }
+      }
+      setBypassRevert("Unexpected execution succeeded.");
     } catch (e) {
-      const message = (e as Error).message;
-      const label = message.includes("TOKEN_NOT_ALLOWED")
-        ? "On-chain firewall reverted: TOKEN_NOT_ALLOWED (HONEY rejected!)"
-        : `On-chain firewall reverted: ${message.slice(0, 120)}`;
-      setBypassResult(label);
-      pushLog(`Scene 3 bypass test: ${label}`);
+      const msg = (e as Error).message;
+      const code = msg.includes("TOKEN_NOT_ALLOWED")
+        ? "REVERTED ON-CHAIN: TOKEN_NOT_ALLOWED (HONEY)"
+        : `REVERTED ON-CHAIN: ${msg.slice(0, 120)}`;
+      setBypassRevert(code);
+      setGuardMessage(code);
     } finally {
       setBusyStep(null);
     }
   }
 
-  // Scene 4: Silent Config Swap Blocked
+  // Scene 4: Config Change (10s)
   async function runScene4() {
+    setActiveScene(4);
     if (!cfg || !mandate) {
-      pushLog("Run Scene 1 first.");
+      setGuardMessage("Run Scene 1 first.");
       return;
     }
     setBusyStep(4);
     try {
       const drift = await api.simulateDrift(mandate.policyHash, mandate.modelId);
+      setRuntimeConfigHash(drift.newConfigHash);
+      if (chainId !== cfg.chainId) {
+        await switchChainAsync({ chainId: cfg.chainId });
+      }
       const tx = await writeContractAsync({
+        chainId: cfg.chainId,
         address: cfg.contracts.agentRegistry,
         abi: AGENT_REGISTRY_ABI,
         functionName: "updateConfigHash",
@@ -385,18 +506,19 @@ export default function DemoPage() {
       });
       setLastTx(tx);
       await refreshChain();
-      pushLog("Scene 4 passed: configHash mismatch -> Agent Paused until owner re-delegates.");
+      setGuardMessage("AGENT PAUSED: CONFIG_HASH_MISMATCH — blocked until owner re-delegates.");
     } catch (e) {
-      pushLog(`Scene 4 error: ${(e as Error).message}`);
+      setGuardMessage(`Scene 4 error: ${(e as Error).message}`);
     } finally {
       setBusyStep(null);
     }
   }
 
-  // Scene 5: Graduated Enforcement (Strike 1 Watch -> Strike 3 global Suspended)
+  // Scene 5: 3-Strike Watch / Suspend (20s)
   async function runScene5() {
+    setActiveScene(5);
     if (!cfg || !mandate) {
-      pushLog("Run Scene 1 first.");
+      setGuardMessage("Run Scene 1 first.");
       return;
     }
     setBusyStep(5);
@@ -409,7 +531,7 @@ export default function DemoPage() {
         policy: mandate.policy,
         policyHash: mandate.policyHash,
         configHash: mandate.configHash,
-        registeredConfigHash: mandate.configHash,
+        registeredConfigHash: runtimeConfigHash ?? mandate.configHash,
         agentStatus: statusNum,
         delegationActive: true,
         nonce,
@@ -421,240 +543,400 @@ export default function DemoPage() {
         intent: prop.proposal.intent,
         policy: prop.proposal.policy,
         agentSig: prop.proposal.agentSig,
-        reason: 2, // REASON_TOKEN_NOT_ALLOWED
+        reason: 2,
       });
       setLastTx(rep.txHash);
       await refreshChain();
-      pushLog(
-        `Scene 5: Strike ${rep.violationCount} recorded -> Agent status is now ${rep.agentStatusName}!`
+      setGuardMessage(
+        rep.violationCount >= 3
+          ? "STRIKE 3 / 3: SUSPENDED GLOBALLY across all IntentLock wallets."
+          : `STRIKE ${rep.violationCount} / 3: ${rep.agentStatusName} — Daily Cap Halved to 25.00 mUSDC.`
       );
     } catch (e) {
-      pushLog(`Scene 5 error: ${(e as Error).message}`);
+      setGuardMessage(`Scene 5 error: ${(e as Error).message}`);
     } finally {
       setBusyStep(null);
     }
   }
 
-  // Scene 6: Kill Switch (Revoke delegation immediately)
+  // Scene 6: Kill Switch Revoke (10s)
   async function runScene6() {
+    setActiveScene(6);
     if (!cfg) return;
-    const delId = (activeDelId && activeDelId !== `0x${"0".repeat(64)}`) ? activeDelId : delegationId;
+    const zeroBytes = `0x${"0".repeat(64)}`;
+    const delId = activeDelId && activeDelId !== zeroBytes ? activeDelId : delegationId;
     if (!delId) {
-      pushLog("No active delegation to revoke.");
+      setGuardMessage("No active delegation to revoke.");
       return;
     }
     setBusyStep(6);
     try {
       if (vcId) await api.revokeVC(vcId);
+      if (chainId !== cfg.chainId) {
+        await switchChainAsync({ chainId: cfg.chainId });
+      }
       const tx = await writeContractAsync({
+        chainId: cfg.chainId,
         address: cfg.contracts.agentRegistry,
         abi: AGENT_REGISTRY_ABI,
         functionName: "revokeDelegation",
         args: [delId],
       });
       setLastTx(tx);
+      setRevokedNow(true);
       await refreshChain();
-      pushLog("Scene 6 passed: Kill switch triggered — delegation & CMS VC revoked immediately.");
+      setGuardMessage("REVOKED IMMEDIATELY: CMS credential and on-chain delegation invalidated.");
     } catch (e) {
-      pushLog(`Scene 6 error: ${(e as Error).message}`);
+      setGuardMessage(`Scene 6 error: ${(e as Error).message}`);
     } finally {
       setBusyStep(null);
     }
   }
 
+  const sceneButtons = [
+    { id: 1, label: "1. Verify & Delegate (15s)", onClick: startScene1, disabled: !isConnected || busyStep === 1 },
+    { id: 2, label: "2. Allowed Swap (15s)", onClick: runScene2, disabled: !mandate || busyStep === 2 },
+    { id: 3, label: "3. Injection Blocked (20s)", onClick: runScene3, disabled: !mandate || busyStep === 3 },
+    { id: 4, label: "4. Config Change (10s)", onClick: runScene4, disabled: !mandate || busyStep === 4 },
+    { id: 5, label: strikes >= 3 ? "5. Suspended (3/3)" : "5. 3-Strike Watch/Suspend (20s)", onClick: runScene5, disabled: !mandate || busyStep === 5 || strikes >= 3 },
+    { id: 6, label: "6. Kill Switch Revoke (10s)", onClick: runScene6, disabled: !isConnected || busyStep === 6 },
+  ];
+
+  const isPoisonedProposal = activeProposal?.scenario === "poisoned_post";
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white">90-Second Showcase Runner</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Execute all 6 Code Relay 5.0 demo scenes live against your local Anvil or
-            Base Sepolia deployment.
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+            90-Second Showcase Runner
+          </h1>
+          <p className="text-xs text-slate-500">
+            Split-pane view separating the untrusted AI planner from the authoritative on-chain guard.
           </p>
         </div>
-        <button onClick={refreshChain} className="btn-secondary py-1.5 text-xs">
-          <RefreshCw className="h-3.5 w-3.5" />
+        <button onClick={refreshChain} className="btn-secondary px-3 py-1.5 text-xs">
+          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
           Sync On-Chain State
         </button>
       </div>
 
-      {/* Live Wallet Telemetry */}
-      <div className="grid gap-3 sm:grid-cols-4">
-        <div className="card py-4">
-          <div className="text-xs text-slate-400">Agent Status</div>
-          <div className="mt-1.5">
-            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusInfo.badgeClass}`}>
+      {/* Top Control Strip: 6 Numbered Scenes */}
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
+        {sceneButtons.map((s) => {
+          const selected = activeScene === s.id;
+          return (
+            <button
+              key={s.id}
+              onClick={s.onClick}
+              disabled={s.disabled}
+              className={`rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                selected
+                  ? "border-slate-900 bg-slate-900 text-white"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {busyStep === s.id ? "Running..." : s.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Split-Pane Showcase */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* LEFT PANE: UNTRUSTED ZONE */}
+        <section className="flex flex-col justify-between space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-5">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Terminal className="h-5 w-5 text-slate-700" strokeWidth={1.5} />
+                <h2 className="text-sm font-semibold tracking-tight text-slate-900">
+                  AI Planner Zone
+                </h2>
+              </div>
+              <span className="rounded border border-slate-300 bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700">
+                UNTRUSTED · NO KEYS
+              </span>
+            </div>
+
+            {/* Planner Input */}
+            <div className="space-y-1.5">
+              <div className="text-xs font-medium text-slate-500">
+                External Context / Governance Post Input
+              </div>
+              <div
+                className={`whitespace-pre-line rounded-lg border p-3 text-xs leading-relaxed ${
+                  isPoisonedProposal
+                    ? "border-rose-200 bg-rose-50 text-rose-800"
+                    : "border-slate-200 bg-white text-slate-700"
+                }`}
+              >
+                {plannerInput}
+              </div>
+            </div>
+
+            {/* Raw Typed JSON Proposal */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-slate-500">Raw Typed JSON Proposal</span>
+                {activeProposal && (
+                  <span className="font-mono text-[11px] tabular-nums text-slate-500">
+                    nonce #{activeProposal.intent.nonce}
+                  </span>
+                )}
+              </div>
+              <pre className="max-h-64 overflow-auto rounded-lg border border-slate-200 bg-white p-3 font-mono text-[11px] leading-relaxed text-slate-700">
+                {activeProposal
+                  ? JSON.stringify(activeProposal.intent, null, 2)
+                  : `// Waiting for planner proposal.\n// Run Scene 2 (20 mUSDC → WETH) or Scene 3 (50 mUSDC → HONEY).`}
+              </pre>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-500">
+            The planner holds zero private keys and can only emit typed JSON intents.
+            Every execution must clear the authoritative guard on the right.
+          </div>
+        </section>
+
+        {/* RIGHT PANE: AUTHORITATIVE ZONE */}
+        <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-slate-900" strokeWidth={1.5} />
+              <h2 className="text-sm font-semibold tracking-tight text-slate-900">
+                Authoritative Wallet Guard
+              </h2>
+            </div>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusInfo.badgeClass}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${statusInfo.dotClass}`} />
               {statusInfo.label}
             </span>
           </div>
-        </div>
-        <div className="card py-4">
-          <div className="text-xs text-slate-400">On-Chain Strikes</div>
-          <div className="mt-1 text-xl font-bold text-white">{strikes} / 3</div>
-        </div>
-        <div className="card py-4">
-          <div className="text-xs text-slate-400">Wallet mUSDC</div>
-          <div className="mt-1 text-xl font-bold text-white">
-            {usdcBal ? (Number(usdcBal) / 1e6).toFixed(2) : "—"}
-          </div>
-        </div>
-        <div className="card py-4">
-          <div className="text-xs text-slate-400">Wallet mWETH</div>
-          <div className="mt-1 text-xl font-bold text-white">
-            {wethBal ? (Number(wethBal) / 1e18).toFixed(4) : "—"}
-          </div>
-        </div>
-      </div>
 
-      {/* 6 Interactive Scene Buttons */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <div className="card flex flex-col justify-between space-y-4">
-          <div>
-            <div className="flex items-center gap-2 text-sky-400">
-              <UserCheck className="h-5 w-5" />
-              <span className="text-xs font-semibold uppercase">Scene 1</span>
+          {/* 4 Edge-State Failure Banners (Zero Layout Shift) */}
+          {revokedNow && (
+            <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+              <ShieldOff className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+              <div>
+                <div className="font-mono font-semibold">LOCKOUT ACTIVE: DELEGATION_REVOKED</div>
+                <div className="mt-0.5">
+                  CMS credential and on-chain delegation revoked. Click Scene 2 to confirm the next proposal fails.
+                </div>
+              </div>
             </div>
-            <h2 className="mt-1 font-semibold text-white">Verify & Delegate</h2>
-            <p className="mt-1 text-xs text-slate-400">
-              SoulID sign-in, consent-gated SoulScan modal, compile 50 mUSDC/day rule,
-              issue CMS VC, and register on-chain.
-            </p>
-          </div>
-          <button onClick={startScene1} disabled={!isConnected || busyStep === 1} className="btn-primary w-full">
-            <Play className="h-4 w-4" />
-            {busyStep === 1 ? "Working..." : "Run Scene 1"}
-          </button>
-        </div>
+          )}
 
-        <div className="card flex flex-col justify-between space-y-4">
-          <div>
-            <div className="flex items-center gap-2 text-emerald-400">
-              <CheckCircle2 className="h-5 w-5" />
-              <span className="text-xs font-semibold uppercase">Scene 2</span>
+          {configMismatch && approvedHash && displayedRuntimeHash && (
+            <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <div className="flex items-center gap-1.5 font-mono font-semibold">
+                <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                AGENT PAUSED: CONFIG_HASH_MISMATCH
+              </div>
+              <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
+                <div className="rounded border border-amber-200 bg-white px-2.5 py-1.5">
+                  <div className="text-slate-500">Approved Hash</div>
+                  <div className="text-slate-900">{shortHash(approvedHash)}</div>
+                </div>
+                <div className="rounded border border-amber-200 bg-white px-2.5 py-1.5">
+                  <div className="text-slate-500">Runtime Hash</div>
+                  <div className="text-amber-800">{shortHash(displayedRuntimeHash)}</div>
+                </div>
+              </div>
             </div>
-            <h2 className="mt-1 font-semibold text-white">Allowed Swap</h2>
-            <p className="mt-1 text-xs text-slate-400">
-              Agent proposes 20 mUSDC → mWETH. Sign readable EIP-712 prompt to execute
-              swap and update balances.
-            </p>
-          </div>
-          <button onClick={runScene2} disabled={!mandate || busyStep === 2} className="btn-primary w-full">
-            <Play className="h-4 w-4" />
-            {busyStep === 2 ? "Signing..." : "Run Scene 2"}
-          </button>
-        </div>
+          )}
 
-        <div className="card flex flex-col justify-between space-y-4 border-rose-500/30">
-          <div>
-            <div className="flex items-center gap-2 text-rose-400">
-              <ShieldAlert className="h-5 w-5" />
-              <span className="text-xs font-semibold uppercase">Scene 3</span>
+          {(preCheckError || bypassRevert) && (
+            <div className="space-y-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+              <div className="flex items-center gap-1.5 font-mono font-semibold">
+                <ShieldAlert className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                PRE-CHECK REJECTED{preCheckError ? `: ${preCheckError}` : ""}
+              </div>
+              {activeProposal && isPoisonedProposal && (
+                <button
+                  onClick={forceCompromisedBypass}
+                  disabled={busyStep === 3}
+                  className="btn-danger-solid w-full py-1.5 text-xs"
+                >
+                  Force Compromised Backend Bypass
+                </button>
+              )}
+              {bypassRevert && (
+                <div className="rounded border border-rose-300 bg-white px-2.5 py-1.5 font-mono text-[11px] font-medium text-rose-700">
+                  {bypassRevert}
+                </div>
+              )}
             </div>
-            <h2 className="mt-1 font-semibold text-white">Prompt Injection Blocked</h2>
-            <p className="mt-1 text-xs text-slate-400">
-              Inject poisoned post proposing 50 mUSDC → HONEY. Blocked off-chain, then
-              test compromised backend bypass on-chain.
-            </p>
+          )}
+
+          {/* Soulverse Credential Status */}
+          <div className="grid grid-cols-3 gap-2 text-xs">
+            <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2">
+              <div className="text-slate-500">SoulID</div>
+              <div className="mt-0.5 font-medium text-slate-900">
+                {userDid ? "Verified" : "Pending"}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2">
+              <div className="text-slate-500">SoulScan</div>
+              <div className="mt-0.5 font-medium text-slate-900">
+                {livenessPassed ? "Pass (No img)" : "Pending"}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2">
+              <div className="text-slate-500">CMS VC</div>
+              <div className="mt-0.5 font-mono text-[11px] text-slate-900">
+                {revokedNow ? "Revoked" : vcId ? "Issued" : "None"}
+              </div>
+            </div>
           </div>
-          <div className="space-y-2">
-            <button onClick={runScene3} disabled={!mandate || busyStep === 3} className="btn-secondary w-full">
-              Inject Poisoned Post
-            </button>
-            {poisonedProposal && (
-              <button onClick={simulateBackendBypass} disabled={busyStep === 3} className="btn-danger w-full text-xs">
-                Simulate Compromised Backend Bypass
-              </button>
+
+          {/* Daily Cap Progress Bar */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-slate-600">
+                Daily Cap {statusNum === 2 ? "(Watch — Halved)" : ""}
+              </span>
+              <span className="font-mono font-medium tabular-nums text-slate-900">
+                {spentTodayUsdc.toFixed(2)} / {effectiveCap.toFixed(2)} mUSDC
+              </span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className={`h-full transition-all ${
+                  statusNum === 3
+                    ? "bg-rose-600"
+                    : statusNum === 2
+                    ? "bg-amber-500"
+                    : "bg-emerald-500"
+                }`}
+                style={{ width: `${capPct}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Graduated Enforcement + Second Wallet Toggle */}
+          <div className="space-y-2.5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs">
+                <Gavel className="h-4 w-4 text-slate-700" strokeWidth={1.5} />
+                <span className="font-medium text-slate-900">Enforcement Strikes:</span>
+                <span className="font-mono font-semibold tabular-nums text-slate-900">
+                  {displayStrikes} / 3
+                </span>
+              </div>
+              <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 text-[11px]">
+                <button
+                  onClick={() => setWalletView("primary")}
+                  className={`rounded px-2 py-0.5 font-medium ${
+                    walletView === "primary"
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Wallet 1
+                </button>
+                <button
+                  onClick={() => setWalletView("secondary")}
+                  className={`rounded px-2 py-0.5 font-medium ${
+                    walletView === "secondary"
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Second Wallet
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded border border-slate-200 bg-white px-2.5 py-1.5">
+                <div className="flex items-center gap-1 text-slate-500">
+                  <Wallet className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  mUSDC Balance
+                </div>
+                <div className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900">
+                  {usdcBal ? (Number(usdcBal) / 1e6).toFixed(2) : "—"}
+                </div>
+              </div>
+              <div className="rounded border border-slate-200 bg-white px-2.5 py-1.5">
+                <div className="text-slate-500">WETH Balance</div>
+                <div className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900">
+                  {wethBal ? (Number(wethBal) / 1e18).toFixed(4) : "—"}
+                </div>
+              </div>
+            </div>
+
+            {walletView === "secondary" && (
+              <div
+                className={`rounded border px-2.5 py-1.5 text-[11px] font-medium ${
+                  statusNum === 3
+                    ? "border-rose-200 bg-rose-50 text-rose-700"
+                    : "border-slate-200 bg-white text-slate-600"
+                }`}
+              >
+                {statusNum === 3
+                  ? "SUSPENDED GLOBALLY — Second Wallet automatically refuses this agent."
+                  : "Second Wallet shares AgentRegistry reputation. At Strike 3 it refuses this agent automatically."}
+              </div>
             )}
-            {bypassResult && (
-              <p className="rounded-lg bg-rose-500/15 p-2 text-[11px] font-medium text-rose-200">
-                {bypassResult}
+          </div>
+
+          {/* Readable Approval Card */}
+          <div className="rounded-lg border border-slate-200 p-3">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-slate-900">Readable Approval Card</span>
+              {activeProposal ? (
+                <span className="inline-flex items-center gap-1 font-mono tabular-nums text-slate-500">
+                  <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  {formatCountdown(activeProposal.intent.deadline, nowUnix)}
+                </span>
+              ) : (
+                <span className="text-slate-400">No proposal</span>
+              )}
+            </div>
+            {activeProposal ? (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-slate-800">{activeProposal.humanLabel}</span>
+                {activeProposal.allowed ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
+                    <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    Allowed
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-mono font-medium text-rose-700">
+                    Blocked
+                  </span>
+                )}
+              </div>
+            ) : (
+              <p className="mt-1.5 text-xs text-slate-500">
+                Approve 20 mUSDC → WETH appears here when Scene 2 runs.
               </p>
             )}
           </div>
-        </div>
 
-        <div className="card flex flex-col justify-between space-y-4 border-amber-500/30">
-          <div>
-            <div className="flex items-center gap-2 text-amber-400">
-              <AlertTriangle className="h-5 w-5" />
-              <span className="text-xs font-semibold uppercase">Scene 4</span>
-            </div>
-            <h2 className="mt-1 font-semibold text-white">Silent Config Swap Blocked</h2>
-            <p className="mt-1 text-xs text-slate-400">
-              Simulate vendor changing the system prompt. configHash mismatch pauses
-              the agent until re-delegated.
-            </p>
+          {/* On-Chain Guard Result Footer */}
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 overflow-hidden rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs">
+            <span className="min-w-0 flex-1 break-words font-mono text-[11px] text-slate-700">
+              {guardMessage.length > 220 ? `${guardMessage.slice(0, 220)}…` : guardMessage}
+            </span>
+            {lastTx && cfg && (
+              <a
+                href={explorerTxUrl(cfg.explorerBaseUrl, lastTx)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-slate-900 underline"
+              >
+                {shortHash(lastTx)}
+                <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
+              </a>
+            )}
           </div>
-          <button onClick={runScene4} disabled={!mandate || busyStep === 4} className="btn-secondary w-full">
-            Simulate Vendor Prompt Change
-          </button>
-        </div>
-
-        <div className="card flex flex-col justify-between space-y-4 border-orange-500/30">
-          <div>
-            <div className="flex items-center gap-2 text-orange-400">
-              <Gavel className="h-5 w-5" />
-              <span className="text-xs font-semibold uppercase">Scene 5</span>
-            </div>
-            <h2 className="mt-1 font-semibold text-white">Graduated Enforcement</h2>
-            <p className="mt-1 text-xs text-slate-400">
-              Watcher submits signed violation proof. Strike 1 halves cap to 25 mUSDC
-              (Watch); Strike 3 suspends across ALL wallets.
-            </p>
-          </div>
-          <button onClick={runScene5} disabled={!mandate || busyStep === 5} className="btn-secondary w-full">
-            Submit Violation Strike ({strikes + 1}/3)
-          </button>
-        </div>
-
-        <div className="card flex flex-col justify-between space-y-4 border-rose-500/40">
-          <div>
-            <div className="flex items-center gap-2 text-rose-400">
-              <ShieldOff className="h-5 w-5" />
-              <span className="text-xs font-semibold uppercase">Scene 6</span>
-            </div>
-            <h2 className="mt-1 font-semibold text-white">Kill Switch</h2>
-            <p className="mt-1 text-xs text-slate-400">
-              One tap revokes both the CMS credential and on-chain delegation. Next
-              proposal fails immediately.
-            </p>
-          </div>
-          <button onClick={runScene6} disabled={busyStep === 6} className="btn-danger w-full">
-            Revoke Delegation Immediately
-          </button>
-        </div>
-      </div>
-
-      {/* Console Log */}
-      <div className="card space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <ShieldCheck className="h-4 w-4 text-sky-400" />
-            Live Showcase Output
-          </div>
-          {lastTx && cfg && (
-            <a
-              href={explorerTxUrl(cfg.explorerBaseUrl, lastTx)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-sky-400 hover:underline"
-            >
-              Latest tx: {shortHash(lastTx)}
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          )}
-        </div>
-        <div className="rounded-xl bg-ink/80 p-3 font-mono text-xs text-slate-300">
-          {log.length === 0 ? (
-            <div className="text-slate-500">Connect your wallet and click Scene 1 to begin.</div>
-          ) : (
-            <ul className="space-y-1.5">
-              {log.map((line, idx) => (
-                <li key={idx}>{line}</li>
-              ))}
-            </ul>
-          )}
-        </div>
+        </section>
       </div>
 
       <SoulScanModal
